@@ -42,9 +42,16 @@
     async function loadBooks() {
       const container = document.getElementById('books-container');
       try {
-        const res = await fetch('/api/books');
-        if (!res.ok) throw new Error('fetch failed');
-        const text = await res.text();
+        const feedUrl = encodeURIComponent('https://www.goodreads.com/review/list_rss/145297564?shelf=read&per_page=200');
+        let text;
+        const direct = await fetch(`/api/books`).catch(() => null);
+        if (direct && direct.ok) {
+          text = await direct.text();
+        } else {
+          const proxy = await fetch(`https://api.allorigins.win/raw?url=${feedUrl}`);
+          if (!proxy.ok) throw new Error('all fetches failed');
+          text = await proxy.text();
+        }
         const parser = new DOMParser();
         const xml = parser.parseFromString(text, 'text/xml');
         const allItems = Array.from(xml.querySelectorAll('item'));
