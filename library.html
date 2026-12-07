@@ -28,9 +28,7 @@
     </section>
 
     <section>
-      <div class="book-grid" id="books-container">
-        <p class="loading">Loading books&hellip;</p>
-      </div>
+      <div class="book-grid" id="books-container"></div>
     </section>
   </main>
 
@@ -39,103 +37,76 @@
   </footer>
 
   <script>
-    async function loadBooks() {
-      const container = document.getElementById('books-container');
-      try {
-        const feedUrl = encodeURIComponent('https://www.goodreads.com/review/list_rss/145297564?shelf=read&per_page=200');
-        let text;
-        try {
-          const ctrl = new AbortController();
-          const timer = setTimeout(() => ctrl.abort(), 4000);
-          const direct = await fetch('/api/books', { signal: ctrl.signal });
-          clearTimeout(timer);
-          if (!direct.ok) throw new Error('not ok');
-          text = await direct.text();
-        } catch {
-          const proxy = await fetch(`https://api.allorigins.win/raw?url=${feedUrl}`);
-          if (!proxy.ok) throw new Error('all fetches failed');
-          text = await proxy.text();
-        }
-        const parser = new DOMParser();
-        const xml = parser.parseFromString(text, 'text/xml');
-        const allItems = Array.from(xml.querySelectorAll('item'));
-        if (!allItems.length) throw new Error('no books');
+    const BOOKS = [
+      { title: 'Source Code: My Beginnings', author: 'Bill Gates', cover: 'https://covers.openlibrary.org/b/isbn/9780593801581-L.jpg', link: 'https://www.goodreads.com/book/show/213034913' },
+      { title: 'Play Nice But Win: A CEO\'s Journey from Founder to Leader', author: 'Michael Dell', cover: 'https://covers.openlibrary.org/b/isbn/9780593087749-L.jpg', link: 'https://www.goodreads.com/book/show/57005158' },
+      { title: 'Zero to One: Notes on Startups, or How to Build the Future', author: 'Peter Thiel', cover: 'https://covers.openlibrary.org/b/isbn/9780804139298-L.jpg', link: 'https://www.goodreads.com/book/show/18050143' },
+      { title: 'The Difference Between God and Larry Ellison*', author: 'Mike Wilson', cover: 'https://covers.openlibrary.org/b/isbn/9780688163532-L.jpg', link: 'https://www.goodreads.com/book/show/181369' },
+      { title: 'How AI Works: From Sorcery to Science', author: 'Ronald T. Kneusel', cover: 'https://covers.openlibrary.org/b/isbn/9781718503724-L.jpg', link: 'https://www.goodreads.com/book/show/195475515' },
+      { title: 'Elon Musk', author: 'Walter Isaacson', cover: 'https://covers.openlibrary.org/b/isbn/9781982181284-L.jpg', link: 'https://www.goodreads.com/book/show/122765395' },
+      { title: 'Bloomberg by Bloomberg', author: 'Michael R. Bloomberg', cover: 'https://covers.openlibrary.org/b/isbn/9780471208884-L.jpg', link: 'https://www.goodreads.com/book/show/131533' },
+      { title: 'Damn Right!: Behind the Scenes with Berkshire Hathaway Billionaire Charlie Munger', author: 'Janet Lowe', cover: 'https://covers.openlibrary.org/b/isbn/9780471446910-L.jpg', link: 'https://www.goodreads.com/book/show/1160' },
+      { title: 'The Lessons of History', author: 'Will Durant', cover: 'https://covers.openlibrary.org/b/isbn/9781567310245-L.jpg', link: 'https://www.goodreads.com/book/show/174713' },
+      { title: 'The Hitchhiker\'s Guide to the Galaxy', author: 'Douglas Adams', cover: 'https://covers.openlibrary.org/b/isbn/9780345391803-L.jpg', link: 'https://www.goodreads.com/book/show/11' },
+      { title: 'The Autobiography of Andrew Carnegie and the Gospel of Wealth', author: 'Andrew Carnegie', cover: 'https://covers.openlibrary.org/b/isbn/9780451530387-L.jpg', link: 'https://www.goodreads.com/book/show/41506' },
+      { title: 'Deep Work: Rules for Focused Success in a Distracted World', author: 'Cal Newport', cover: 'https://covers.openlibrary.org/b/isbn/9781455586691-L.jpg', link: 'https://www.goodreads.com/book/show/25744928' },
+      { title: 'The Davis Dynasty: Fifty Years of Successful Investing on Wall Street', author: 'John Rothchild', cover: 'https://covers.openlibrary.org/b/isbn/9780471474418-L.jpg', link: 'https://www.goodreads.com/book/show/585137' },
+      { title: 'The Little Book That Builds Wealth', author: 'Pat Dorsey', cover: 'https://covers.openlibrary.org/b/isbn/9780470226513-L.jpg', link: 'https://www.goodreads.com/book/show/2389174' },
+      { title: 'Buffett\'s Early Investments', author: 'Brett Gardner', cover: 'https://covers.openlibrary.org/b/isbn/9781804090589-L.jpg', link: 'https://www.goodreads.com/book/show/202922793' },
+      { title: 'Money Masters of Our Time', author: 'John Train', cover: 'https://covers.openlibrary.org/b/isbn/9780887309700-L.jpg', link: 'https://www.goodreads.com/book/show/29465' },
+      { title: 'What It Takes: Lessons in the Pursuit of Excellence', author: 'Stephen A. Schwarzman', cover: 'https://covers.openlibrary.org/b/isbn/9781508279143-L.jpg', link: 'https://www.goodreads.com/book/show/45733318' },
+      { title: 'The Autobiography of Benjamin Franklin', author: 'Benjamin Franklin', cover: 'https://covers.openlibrary.org/b/isbn/9780743255066-L.jpg', link: 'https://www.goodreads.com/book/show/52309' },
+      { title: 'Amazon Unbound: Jeff Bezos and the Invention of a Global Empire', author: 'Brad Stone', cover: 'https://covers.openlibrary.org/b/isbn/9781982132613-L.jpg', link: 'https://www.goodreads.com/book/show/56695159' },
+      { title: 'Shoe Dog: A Memoir by the Creator of Nike', author: 'Phil Knight', cover: 'https://covers.openlibrary.org/b/isbn/9781501135910-L.jpg', link: 'https://www.goodreads.com/book/show/27220736' },
+      { title: 'Steve Jobs', author: 'Walter Isaacson', cover: 'https://covers.openlibrary.org/b/isbn/9781451648539-L.jpg', link: 'https://www.goodreads.com/book/show/11084145' },
+      { title: 'Against the Gods: The Remarkable Story of Risk', author: 'Peter L. Bernstein', cover: 'https://covers.openlibrary.org/b/isbn/9780471295631-L.jpg', link: 'https://www.goodreads.com/book/show/128429' },
+      { title: 'Good Stocks Cheap: Value Investing with Confidence for a Lifetime of Stock Market Outperformance', author: 'Kenneth Jeffrey Marshall', cover: 'https://covers.openlibrary.org/b/isbn/9781259836084-L.jpg', link: 'https://www.goodreads.com/book/show/35023750' },
+      { title: 'Norges beste investorer', author: 'Stian Jacobsen', cover: 'https://covers.openlibrary.org/b/isbn/9788271460297-L.jpg', link: 'https://www.goodreads.com/book/show/31348365' },
+      { title: 'Sapiens: A Brief History of Humankind', author: 'Yuval Noah Harari', cover: 'https://covers.openlibrary.org/b/isbn/9780062316097-L.jpg', link: 'https://www.goodreads.com/book/show/23692271' },
+      { title: 'Superforecasting: The Art and Science of Prediction', author: 'Philip E. Tetlock', cover: 'https://covers.openlibrary.org/b/isbn/9780804136693-L.jpg', link: 'https://www.goodreads.com/book/show/23995360' },
+      { title: 'Tao of Charlie Munger', author: 'David Clark', cover: 'https://covers.openlibrary.org/b/isbn/9781501153341-L.jpg', link: 'https://www.goodreads.com/book/show/29868590' },
+      { title: 'The Everything Store: Jeff Bezos and the Age of Amazon', author: 'Brad Stone', cover: 'https://covers.openlibrary.org/b/isbn/9780316219266-L.jpg', link: 'https://www.goodreads.com/book/show/17660462' },
+      { title: 'The Little Book of Valuation', author: 'Aswath Damodaran', cover: 'https://covers.openlibrary.org/b/isbn/9781118064146-L.jpg', link: 'https://www.goodreads.com/book/show/11087744' },
+      { title: 'Poor Charlie\'s Almanack', author: 'Charles T. Munger', cover: 'https://covers.openlibrary.org/b/isbn/9781578643660-L.jpg', link: 'https://www.goodreads.com/book/show/944652' },
+      { title: 'Quality of Earnings', author: 'Thornton L. O\'Glove', cover: 'https://covers.openlibrary.org/b/isbn/9780684863757-L.jpg', link: 'https://www.goodreads.com/book/show/1758518' },
+      { title: 'Good to Great: Why Some Companies Make the Leap...and Others Don\'t', author: 'Jim Collins', cover: 'https://covers.openlibrary.org/b/isbn/9780066620992-L.jpg', link: 'https://www.goodreads.com/book/show/76865' },
+      { title: 'Am I Being Too Subtle?: Straight Talk From a Business Rebel', author: 'Sam Zell', cover: 'https://covers.openlibrary.org/b/isbn/9780698408883-L.jpg', link: 'https://www.goodreads.com/book/show/33803100' },
+      { title: 'The Joys of Compounding: The Passionate Pursuit of Lifelong Learning', author: 'Gautam Baid', cover: 'https://covers.openlibrary.org/b/isbn/9780578442624-L.jpg', link: 'https://www.goodreads.com/book/show/44403965' },
+      { title: 'Quality Investing: Owning the Best Companies for the Long Term', author: 'Torkell T. Eide', cover: 'https://covers.openlibrary.org/b/isbn/9780857194435-L.jpg', link: 'https://www.goodreads.com/book/show/28453139' },
+      { title: 'Buffett: The Making of an American Capitalist', author: 'Roger Lowenstein', cover: 'https://covers.openlibrary.org/b/isbn/9780385484916-L.jpg', link: 'https://www.goodreads.com/book/show/1155' },
+      { title: 'Value Investing: From Graham to Buffett and Beyond', author: 'Bruce C. Greenwald', cover: 'https://covers.openlibrary.org/b/isbn/9780471463399-L.jpg', link: 'https://www.goodreads.com/book/show/293636' },
+      { title: 'A Man for All Markets: From Las Vegas to Wall Street', author: 'Edward O. Thorp', cover: 'https://covers.openlibrary.org/b/isbn/9781400067961-L.jpg', link: 'https://www.goodreads.com/book/show/25733505' },
+      { title: 'The Outsiders: Eight Unconventional CEOs and Their Radically Rational Blueprint for Success', author: 'William N. Thorndike Jr.', cover: 'https://covers.openlibrary.org/b/isbn/9781422162675-L.jpg', link: 'https://www.goodreads.com/book/show/13586932' },
+      { title: 'Beating the Street', author: 'Peter Lynch', cover: 'https://covers.openlibrary.org/b/isbn/9780671891633-L.jpg', link: 'https://www.goodreads.com/book/show/762464' },
+      { title: 'Rule #1: The Simple Strategy for Successful Investing in Only 15 Minutes a Week!', author: 'Phil Town', cover: 'https://covers.openlibrary.org/b/isbn/9780307336132-L.jpg', link: 'https://www.goodreads.com/book/show/24006' },
+      { title: 'The Warren Buffett Way', author: 'Robert G. Hagstrom', cover: 'https://covers.openlibrary.org/b/isbn/9780471177500-L.jpg', link: 'https://www.goodreads.com/book/show/209956' },
+      { title: 'Titan: The Life of John D. Rockefeller, Sr.', author: 'Ron Chernow', cover: 'https://covers.openlibrary.org/b/isbn/9781400077304-L.jpg', link: 'https://www.goodreads.com/book/show/16121' },
+      { title: 'The Snowball: Warren Buffett and the Business of Life', author: 'Alice Schroeder', cover: 'https://covers.openlibrary.org/b/isbn/9780553805093-L.jpg', link: 'https://www.goodreads.com/book/show/2054761' },
+      { title: 'You Can Be a Stock Market Genius', author: 'Joel Greenblatt', cover: 'https://covers.openlibrary.org/b/isbn/9780684840079-L.jpg', link: 'https://www.goodreads.com/book/show/116184' },
+      { title: 'Richer, Wiser, Happier: How the World\'s Greatest Investors Win in Markets and Life', author: 'William Green', cover: 'https://covers.openlibrary.org/b/isbn/9781501164859-L.jpg', link: 'https://www.goodreads.com/book/show/54303127' },
+      { title: 'The Warren Buffett Portfolio', author: 'Robert G. Hagstrom', cover: 'https://covers.openlibrary.org/b/isbn/9780471247661-L.jpg', link: 'https://www.goodreads.com/book/show/209955' },
+      { title: 'The Intelligent Investor', author: 'Benjamin Graham', cover: 'https://covers.openlibrary.org/b/isbn/9780060555665-L.jpg', link: 'https://www.goodreads.com/book/show/106835' },
+      { title: 'The Education of a Value Investor', author: 'Guy Spier', cover: 'https://covers.openlibrary.org/b/isbn/9781137278814-L.jpg', link: 'https://www.goodreads.com/book/show/20696027' },
+      { title: 'Fooled by Randomness: The Hidden Role of Chance in Life and in the Markets', author: 'Nassim Nicholas Taleb', cover: 'https://covers.openlibrary.org/b/isbn/9780812975215-L.jpg', link: 'https://www.goodreads.com/book/show/38315' },
+      { title: 'The Dhandho Investor: The Low-Risk Value Method to High Returns', author: 'Mohnish Pabrai', cover: 'https://covers.openlibrary.org/b/isbn/9780470043899-L.jpg', link: 'https://www.goodreads.com/book/show/500514' },
+      { title: 'Common Stocks and Uncommon Profits and Other Writings', author: 'Philip A. Fisher', cover: 'https://covers.openlibrary.org/b/isbn/9780471445500-L.jpg', link: 'https://www.goodreads.com/book/show/25574' },
+      { title: 'Warren Buffett and the Interpretation of Financial Statements', author: 'Mary Buffett', cover: 'https://covers.openlibrary.org/b/isbn/9781416573180-L.jpg', link: 'https://www.goodreads.com/book/show/4427672' },
+      { title: 'The Essays of Warren Buffett: Lessons for Investors and Managers', author: 'Lawrence A. Cunningham', cover: 'https://covers.openlibrary.org/b/isbn/9780470824412-L.jpg', link: 'https://www.goodreads.com/book/show/6139551' },
+      { title: 'The Acquirer\'s Multiple', author: 'Tobias E. Carlisle', cover: 'https://covers.openlibrary.org/b/isbn/9780692828090-L.jpg', link: 'https://www.goodreads.com/book/show/36435807' },
+      { title: 'Security Analysis: The Classic 1951 Edition', author: 'Benjamin Graham', cover: 'https://covers.openlibrary.org/b/isbn/9780071448208-L.jpg', link: 'https://www.goodreads.com/book/show/203409' },
+      { title: 'The Little Book That Still Beats the Market', author: 'Joel Greenblatt', cover: 'https://covers.openlibrary.org/b/isbn/9780470624159-L.jpg', link: 'https://www.goodreads.com/book/show/8247775' },
+      { title: 'One Up On Wall Street: How to Use What You Already Know to Make Money in the Market', author: 'Peter Lynch', cover: 'https://covers.openlibrary.org/b/isbn/9780743200400-L.jpg', link: 'https://www.goodreads.com/book/show/762462' },
+    ];
 
-        const schoolKeywords = [
-          /\btextbook\b/i, /\bworkbook\b/i, /\bstudent\s+guide\b/i,
-          /\bstudy\s+guide\b/i, /\blecture\s+notes\b/i,
-          /\bcalculus\b/i, /\blinear\s+algebra\b/i,
-          /\bdiscrete\s+mathematics\b/i, /\borganic\s+chemistry\b/i,
-          /\bgeneral\s+chemistry\b/i, /\bmicrobiology\b/i,
-          /\banatomy\b/i, /\bphysiology\b/i,
-          /\b\d+(st|nd|rd|th)\s+edition\b/i,
-        ];
-
-        const excludedTitles = [
-          /hillbilly\s+elegy/i,
-          /wonderboy/i,
-          /financial\s+statement\s+analysis/i,
-          /48\s+laws\s+of\s+power/i,
-          /how\s+to\s+win\s+at\s+the\s+sport\s+of\s+business/i,
-          // Exclude digest/summary versions of books
-          /\bsummary\b.*zero\s+to\s+one/i,
-          /zero\s+to\s+one.*\bsummary\b/i,
-          /\bdigest\b.*zero\s+to\s+one/i,
-          /zero\s+to\s+one.*\bdigest\b/i,
-          /fast\s*reads?.*zero\s+to\s+one/i,
-          /zero\s+to\s+one.*fast\s*reads?/i,
-        ];
-
-        const pinnedTitles = [
-          /^zero\s+to\s+one/i,
-          /security\s+analysis/i,
-          /little\s+book\s+that\s+beats\s+the\s+market/i,
-          /one\s+up\s+on\s+wall\s+street/i,
-          /essays\s+of\s+warren\s+buffett/i,
-          /common\s+stocks\s+and\s+uncommon\s+profits/i,
-          /warren\s+buffett\s+and\s+the\s+interpretation\s+of\s+financial\s+statements/i,
-        ];
-
-        const passesFilters = item => {
-          const cover = item.querySelector('book_large_image_url')?.textContent || '';
-          const title = item.querySelector('title')?.textContent || '';
-          if (!cover || cover.includes('nophoto') || cover.includes('nocover') || cover.trim() === '') return false;
-          if (schoolKeywords.some(re => re.test(title))) return false;
-          if (excludedTitles.some(re => re.test(title))) return false;
-          return true;
-        };
-
-        const eligible = allItems.filter(passesFilters);
-        const base = eligible.slice(0, 40);
-        const baseSet = new Set(base);
-        const pinned = eligible.slice(40).filter(item => {
-          const title = item.querySelector('title')?.textContent || '';
-          return pinnedTitles.some(re => re.test(title));
-        });
-        const filtered = [...base, ...pinned.filter(item => !baseSet.has(item))];
-
-        if (!filtered.length) throw new Error('no books after filtering');
-
-        container.innerHTML = filtered.map(item => {
-          const title = item.querySelector('title')?.textContent || 'Untitled';
-          const author = item.querySelector('author_name')?.textContent || '';
-          const cover = item.querySelector('book_large_image_url')?.textContent || '';
-          const link = item.querySelector('link')?.textContent || '#';
-          return `
-            <a href="${link}" target="_blank" rel="noopener" class="book-card">
-              <img src="${cover}" alt="${title}" loading="lazy" />
-              <div class="book-info">
-                <h3>${title}</h3>
-                ${author ? `<p>${author}</p>` : ''}
-              </div>
-            </a>`;
-        }).join('');
-      } catch (_) {
-        container.innerHTML = `<p class="fallback">View my books on <a href="https://www.goodreads.com/user/show/145297564" target="_blank" rel="noopener">Goodreads &rarr;</a></p>`;
-      }
-    }
-
-    loadBooks();
+    const container = document.getElementById('books-container');
+    container.innerHTML = BOOKS.map(b => `
+      <a href="${b.link}" target="_blank" rel="noopener" class="book-card">
+        <img src="${b.cover}" alt="${b.title}" loading="lazy" />
+        <div class="book-info">
+          <h3>${b.title}</h3>
+          ${b.author ? `<p>${b.author}</p>` : ''}
+        </div>
+      </a>`).join('');
   </script>
 </body>
 </html>
