@@ -44,10 +44,14 @@
       try {
         const feedUrl = encodeURIComponent('https://www.goodreads.com/review/list_rss/145297564?shelf=read&per_page=200');
         let text;
-        const direct = await fetch(`/api/books`).catch(() => null);
-        if (direct && direct.ok) {
+        try {
+          const ctrl = new AbortController();
+          const timer = setTimeout(() => ctrl.abort(), 4000);
+          const direct = await fetch('/api/books', { signal: ctrl.signal });
+          clearTimeout(timer);
+          if (!direct.ok) throw new Error('not ok');
           text = await direct.text();
-        } else {
+        } catch {
           const proxy = await fetch(`https://api.allorigins.win/raw?url=${feedUrl}`);
           if (!proxy.ok) throw new Error('all fetches failed');
           text = await proxy.text();
